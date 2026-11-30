@@ -25,7 +25,7 @@ const PAGES = {
   players: ['Players', 'All registered players: edit details, link parents, check PlayFootball and fees.'],
   wwcc: ['WWCC register', 'Working With Children Checks: check, connect in WWC Connect, and track expiry.'],
   coaches: [`${PREV_SEASON} coaches`, `Last season's coaches and their emails. Executive only. The emails also show as a group on Send email.`],
-  families: [`${PREV_SEASON} families`, `Parent contacts for last season's players, from the Football Victoria registrations. Executive only. They show as groups on Send email.`],
+  families: [`${PREV_SEASON} families`, `Parent contacts for last season's players. Executive only. They show as groups on Send email.`],
   people: ['People & access', 'Who has an account and what they can see. Invite new people here.'],
   kit: ['Uniforms', 'Uniforms for this season, and jerseys still out from last season.'],
   registers: ['Keys & assets', 'Who holds which key, and the club\'s equipment and assets.'],
@@ -1509,7 +1509,7 @@ function PastFamilies() {
   if (!players) return <p className="muted">Loading…</p>
   return (
     <div>
-      <p className="muted small">Filled in from the {PREV_SEASON - 1} Football Victoria registration export (parent email and phone), matched to {PREV_SEASON} players by name and birthday. Type to fix or add – it saves straight away. These show as "{PREV_SEASON} families" and per-team groups on Send email. Only the executive can see this page.</p>
+      <p className="muted small">Filled in from the club Gmail's "{PREV_SEASON} Player Guardians" contacts and the {PREV_SEASON - 1} Football Victoria registration export, matched to {PREV_SEASON} players by name and birthday. Type to fix or add – it saves straight away. These show as "{PREV_SEASON} families" and per-team groups on Send email. Only the executive can see this page.</p>
       <EditTable table="family_contacts" filter={pastFamilyFilter} order={PAST_FAMILY_ORDER} sortRows={sortRows} search={['contact_name', 'email', 'phone', 'notes']} defaults={{ season: PREV_SEASON, relationship: 'Parent / guardian', source: 'Typed in' }}
         cols={[{ key: 'player_id', label: 'Child', type: 'select', options: opts, width: 190 }, { key: 'contact_name', label: 'Parent / guardian', width: 150 }, { key: 'email', label: 'Email', width: 210 }, { key: 'phone', label: 'Phone', width: 120 }, { key: 'notes', label: 'Notes', width: 170 }, { key: 'source', label: 'Where from', width: 150 }]} />
       <MissingFamilies players={players} />
