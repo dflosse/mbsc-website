@@ -8,8 +8,8 @@ import { useAuth } from '../auth'
 const ROLE_OPTS = [
   ['parent', 'Parent / guardian', 'Register your children and manage gala days. Starts straight away.'],
   ['coach', 'Coach', 'Register your interest or apply to coach. Coaches need a WWCC and executive sign-off before they start.'],
-  ['executive', 'Executive committee', 'President, Vice President, Secretary or Treasurer. Needs a WWCC and executive sign-off.'],
-  ['committee', 'Committee member', 'Needs a WWCC and executive sign-off.'],
+  ['executive', 'Executive committee', 'President, Vice President, Secretary or Treasurer. Register your interest or apply – needs a WWCC and executive sign-off.'],
+  ['committee', 'Committee member', 'Register your interest or apply. Committee members need a WWCC and executive sign-off.'],
   ['volunteer', 'Volunteer', 'Gala days, canteen, BBQ, set-up. Needs a WWCC and executive sign-off.'],
 ]
 
@@ -27,6 +27,8 @@ export default function Login() {
   const [roles, setRoles] = useState(coachLink ? ['coach'] : ['parent'])
   const [coachTeam, setCoachTeam] = useState('')
   const [coachEoi, setCoachEoi] = useState(true)
+  const [comPref, setComPref] = useState('')
+  const [comEoi, setComEoi] = useState(true)
   const [teams, setTeams] = useState([])
   useEffect(() => { supabase.from('teams').select('id,name').eq('season', REG_SEASON).order('sort_order').then(({ data }) => setTeams(data || [])) }, [])
   const toggle = (r) => setRoles((rs) => rs.includes(r) ? rs.filter((x) => x !== r) : [...rs, r])
@@ -55,7 +57,7 @@ export default function Login() {
     } else {
       if (!roles.length) { setBusy(false); return setMsg({ ok: false, text: 'Tick at least one option.' }) }
       if (!strongPw(password)) { setBusy(false); return setMsg({ ok: false, text: PW_RULE }) }
-      ;({ error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirect, data: { full_name: name, phone, roles, season: REG_SEASON, ...(roles.includes('coach') ? { coach_team: coachTeam || null, coach_eoi: coachEoi } : {}) } } }))
+      ;({ error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirect, data: { full_name: name, phone, roles, season: REG_SEASON, ...(roles.includes('coach') ? { coach_team: coachTeam || null, coach_eoi: coachEoi } : {}), ...(roles.some((r) => r === 'committee' || r === 'executive') ? { committee_eoi: comEoi, committee_pref: comPref.trim() || null } : {}) } } }))
       if (!error) { setBusy(false); setPassword(''); window.scrollTo(0, 0); return setSent(email) }
     }
     if (error) setMsg({ ok: false, text: error.message })
@@ -123,6 +125,7 @@ export default function Login() {
             {ROLE_OPTS.map(([k, l, d]) => <div key={k}>
               <label className="check"><input type="checkbox" checked={roles.includes(k)} onChange={() => toggle(k)} /><span><b>{l}</b><br /><span className="small muted">{d}</span></span></label>
               {k === 'coach' && roles.includes('coach') && <CoachChoice teams={teams} team={coachTeam} setTeam={setCoachTeam} eoi={coachEoi} setEoi={setCoachEoi} />}
+              {k === 'committee' && roles.some((r) => r === 'committee' || r === 'executive') && <CommitteeChoice pref={comPref} setPref={setComPref} eoi={comEoi} setEoi={setComEoi} />}
             </div>)}
           </fieldset>
         )}
@@ -140,6 +143,19 @@ export default function Login() {
         {msg && <p className={msg.ok ? 'ok' : 'err'}>{msg.text}</p>}
       </form>
       <p className="muted small">Coaching or volunteering? Create an account, then go to <b>Volunteer</b> to apply and upload your Working With Children Check. We only use your details to run the club – see our <Link to="/privacy">privacy statement</Link>. Children's details are visible only to you, your child's coach and the committee.</p>
+    </div>
+  )
+}
+
+// Committee / executive option: which role interests them, and whether it's an expression of interest or a full application.
+export function CommitteeChoice({ pref, setPref, eoi, setEoi, name = 'committee-kind' }) {
+  return (
+    <div className="coach-choice">
+      <label>Role you're interested in <span className="muted small">(optional – e.g. Vice President, uniforms, gala days, "not sure")</span><input value={pref} onChange={(e) => setPref(e.target.value)} /></label>
+      <div className="choice">
+        <label className="check"><input type="radio" name={name} checked={eoi} onChange={() => setEoi(true)} /><span><b>Expression of interest</b><br /><span className="small muted">I'd like to help and am happy to chat about what's involved. No WWCC needed yet – the executive will get back to you.</span></span></label>
+        <label className="check"><input type="radio" name={name} checked={!eoi} onChange={() => setEoi(false)} /><span><b>I'm ready to join</b><br /><span className="small muted">You'll add your Working With Children Check next, then the executive signs you off.</span></span></label>
+      </div>
     </div>
   )
 }

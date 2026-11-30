@@ -908,12 +908,13 @@ function Approvals() {
     <>
       {!isExec && <div className="card callout"><p>You can see what's waiting, but only the <b>executive committee</b> (President, Vice President, Secretary, Treasurer) can sign off.</p></div>}
       {msg && <p className="ok">{msg}</p>}
-      <h2>Coaching expressions of interest ({interest.length})</h2>
-      <p className="muted small">People who registered interest in coaching. <b>Yes – invite to coach</b> emails them to add their Working With Children Check; they then appear below for the usual WWCC check and sign-off. <b>No thanks</b> declines the coaching role only – their site account and any family access stay as they are.</p>
+      <h2>Expressions of interest ({interest.length})</h2>
+      <p className="muted small">People who registered interest in coaching or joining the committee. <b>Yes</b> emails them to add their Working With Children Check; they then appear below for the usual WWCC check and sign-off (that's where you choose their committee role). <b>No thanks</b> declines that role only – their site account and any family access stay as they are.</p>
       {interest.length === 0 ? <p className="muted">Nothing waiting.</p> : <div className="cards wide">
         {interest.map((a) => { const p = people[a.profile_id] || {}; return (
           <div key={a.id} className="card">
-            <div className="row between"><b>{p.full_name || p.email}</b><span className="tag">Coach – interest{a.teams?.name ? ' – ' + a.teams.name : ''}</span></div>
+            <div className="row between"><b>{p.full_name || p.email}</b><span className="tag">{a.kind === 'coach' ? 'Coach' : a.kind === 'executive' ? 'Executive' : 'Committee'} – interest{a.teams?.name ? ' – ' + a.teams.name : ''}</span></div>
+            {a.kind !== 'coach' && a.detail && <p className="small">"{a.detail}"</p>}
             <p className="small">{p.email}{p.phone ? <> · <a href={'tel:' + p.phone.replace(/\s/g, '')}>{p.phone}</a></> : ''}<br /><span className="muted">Registered {fmtDate(a.created_at.slice(0, 10), { day: 'numeric', month: 'short' })}</span></p>
             {a.detail && a.detail !== 'Ticked at sign-up' && <p className="small">"{a.detail}"</p>}
             {isExec && <InterestDecision a={a} person={p} onDone={(m) => { setMsg(m); load() }} onDecline={() => decideVol(a, false)} />}
@@ -1555,13 +1556,13 @@ function InterestDecision({ a, person, onDone, onDecline }) {
     if (error) { setBusy(false); return setErr(error.message) }
     const { data: n } = await supabase.functions.invoke('notify-decision', { body: { id: a.id, interest: true } })
     setBusy(false)
-    onDone(`${person.full_name || person.email}: yes to coaching.${n?.ok ? ` They've been emailed at ${n.to} to add their WWCC.` : n?.skipped ? ' (Emails switch on once the email key is added – let them know to add their WWCC.)' : ' The email didn\'t send – let them know to add their WWCC.'}`)
+    onDone(`${person.full_name || person.email}: yes to ${a.kind === 'coach' ? 'coaching' : 'the committee'}.${n?.ok ? ` They've been emailed at ${n.to} to add their WWCC.` : n?.skipped ? ' (Emails switch on once the email key is added – let them know to add their WWCC.)' : ' The email didn\'t send – let them know to add their WWCC.'}`)
   }
   return (
     <div className="form">
-      <label>Team<select value={team} onChange={(e) => setTeam(e.target.value)}><option value="">Decide later</option>{teams.filter((t) => t.season === REG_SEASON).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+      {a.kind === 'coach' && <label>Team<select value={team} onChange={(e) => setTeam(e.target.value)}><option value="">Decide later</option>{teams.filter((t) => t.season === REG_SEASON).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
       {err && <p className="err">{err}</p>}
-      <div className="row"><button className="btn small" disabled={busy} onClick={yes}>{busy ? 'Saving…' : 'Yes – invite to coach'}</button><button className="btn small ghost" disabled={busy} onClick={onDecline}>No thanks</button></div>
+      <div className="row"><button className="btn small" disabled={busy} onClick={yes}>{busy ? 'Saving…' : a.kind === 'coach' ? 'Yes – invite to coach' : 'Yes – invite to the committee'}</button><button className="btn small ghost" disabled={busy} onClick={onDecline}>No thanks</button></div>
     </div>
   )
 }

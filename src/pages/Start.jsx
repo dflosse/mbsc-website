@@ -25,7 +25,7 @@ export function useSetup() {
       const steps = []
       const onlyInterest = (apps || []).length > 0 && (apps || []).every((a) => a.eoi && a.status === 'pending') && !['coach', 'committee', 'admin', 'volunteer'].includes(profile?.role)
       if (onlyInterest) {
-        steps.push({ key: 'approve', done: false, wait: true, title: 'Coaching expression of interest – with the executive', why: 'Nothing to do yet. If the executive says yes, you\'ll get an email and then add your Working With Children Check.', to: '/volunteer', cta: 'View' })
+        steps.push({ key: 'approve', done: false, wait: true, title: `${(apps || []).every((a) => a.kind === 'coach') ? 'Coaching' : (apps || []).every((a) => a.kind !== 'coach') ? 'Committee' : 'Coaching and committee'} expression of interest – with the executive`, why: 'Nothing to do yet. If the executive says yes, you\'ll get an email and then add your Working With Children Check.', to: '/volunteer', cta: 'View' })
       } else if (helper) {
         if (twoFactorOn) steps.push({ key: 'mfa', done: mfaEnrolled, title: 'Turn on two-factor sign-in', why: 'Anyone who can see children\'s details confirms it’s them with Face ID or a code. Under a minute.', to: '/security', cta: 'Set it up' })
         steps.push({ key: 'details', done: !!(profile?.phone && profile?.address), title: 'Add your mobile and home address', why: 'The club must give these to the Regulator when it connects you in WWC Connect.', to: '/account', cta: 'Add details' })

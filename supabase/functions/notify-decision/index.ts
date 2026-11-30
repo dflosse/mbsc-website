@@ -49,13 +49,15 @@ Deno.serve(async (req) => {
     const ok = app.status === 'approved'
     const team = (app as any).teams?.name ? ` for <b>${esc((app as any).teams.name)}</b>` : ''
     const btn = (href: string, t: string) => `<p><a href="${href}" style="display:inline-block;background:#f08a3c;color:#1e3b2f;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold">${t}</a></p>`
-    const subject = interestYes ? `Yes please – coaching at Mount Beauty Football Club` : !ok && app.eoi ? `Thanks for your interest in coaching – Mount Beauty Football Club` : ok ? `You're approved – Mount Beauty Football Club` : `About your application – Mount Beauty Football Club`
+    const isCoach = app.kind === 'coach'
+    const what = isCoach ? 'coaching' : 'joining the committee'
+    const subject = interestYes ? (isCoach ? `Yes please – coaching at Mount Beauty Football Club` : `Yes please – joining the Mount Beauty Football Club committee`) : !ok && app.eoi ? `Thanks for your interest in ${what} – Mount Beauty Football Club` : ok ? `You're approved – Mount Beauty Football Club` : `About your application – Mount Beauty Football Club`
     const body = interestYes
-      ? `<p>Hi ${first},</p><p>Thanks for registering your interest in coaching – we'd love to have you${team}.</p>
+      ? `<p>Hi ${first},</p><p>Thanks for registering your interest in ${what} – we'd love to have you${isCoach ? team : ' on the committee'}.</p>
          <p><b>Next step:</b> sign in, go to <b>Apply to Volunteer</b> and add your Working With Children Check. If you don't have one yet, the volunteer check is free and takes about 15 minutes online – once you've applied you can add your application number straight away.</p>
-         <p>Once your check is in, the executive confirms it and switches on your coach access.</p>${btn(SITE + '/volunteer', 'Add my WWCC')}<p>Thanks for helping out.</p>`
+         <p>Once your check is in, the executive confirms it and switches on your ${isCoach ? 'coach' : 'committee'} access.</p>${btn(SITE + '/volunteer', 'Add my WWCC')}<p>Thanks for helping out.</p>`
       : !ok && app.eoi
-      ? `<p>Hi ${first},</p><p>Thanks for registering your interest in coaching. We won't need you as a coach this season, but we really appreciate the offer.</p>${note}<p>Your club account stays active. If you have questions, reply to the club at ${clubInbox}.</p>`
+      ? `<p>Hi ${first},</p><p>Thanks for registering your interest in ${what}. We won't need you ${isCoach ? 'as a coach' : 'on the committee'} this season, but we really appreciate the offer.</p>${note}<p>Your club account stays active. If you have questions, reply to the club at ${clubInbox}.</p>`
       : ok
       ? `<p>Hi ${first},</p><p>Good news – you've been approved as a <b>${role}</b> at Mount Beauty Football Club.</p><p>${ACCESS[app.kind]}</p>${note}
          <p><a href="${SITE}/start" style="display:inline-block;background:#f08a3c;color:#1e3b2f;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold">Sign in</a></p>
