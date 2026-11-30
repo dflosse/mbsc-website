@@ -25,6 +25,7 @@ const PAGES = {
   players: ['Players', 'All registered players: edit details, link parents, check PlayFootball and fees.'],
   wwcc: ['WWCC register', 'Working With Children Checks: check, connect in WWC Connect, and track expiry.'],
   coaches: [`${PREV_SEASON} coaches`, `Last season's coaches and their emails. Executive only. The emails also show as a group on Send email.`],
+  families: [`${PREV_SEASON} families`, `Parent contacts for last season's players, from the Football Victoria registrations. Executive only. They show as groups on Send email.`],
   people: ['People & access', 'Who has an account and what they can see. Invite new people here.'],
   kit: ['Uniforms', 'Uniforms for this season, and jerseys still out from last season.'],
   registers: ['Keys & assets', 'Who holds which key, and the club\'s equipment and assets.'],
@@ -40,12 +41,12 @@ const PAGES = {
 const SECTIONS = [
   { key: 'home', label: 'Home', pages: ['overview'] },
   { key: 'season', label: 'This season', pages: ['preseason', 'galas', 'teams', 'tasks'] },
-  { key: 'people', label: 'People', pages: ['approvals', 'players', 'wwcc', 'coaches', 'people'], exec: true },
+  { key: 'people', label: 'People', pages: ['approvals', 'players', 'wwcc', 'coaches', 'families', 'people'], exec: true },
   { key: 'gear', label: 'Gear', pages: ['kit', 'registers'] },
   { key: 'admin', label: 'Club admin', pages: ['email', 'contacts', 'docs', 'roles', 'treasurer', 'settings', 'audit'] },
   { key: 'start', label: 'Start here', pages: ['start'] },
 ]
-const EXEC_ONLY = ['approvals', 'wwcc', 'players', 'coaches', 'people', 'email', 'audit']
+const EXEC_ONLY = ['approvals', 'wwcc', 'players', 'coaches', 'families', 'people', 'email', 'audit']
 
 export default function Committee() {
   const { isExec } = useAuth()
@@ -105,6 +106,7 @@ export default function Committee() {
         <Route path="contacts" element={<Contacts />} />
         <Route path="teams" element={<Teams />} />
         <Route path="coaches" element={<PastCoaches />} />
+        <Route path="families" element={<PastFamilies />} />
         <Route path="people" element={<People />} />
         <Route path="docs" element={<Docs />} />
         <Route path="roles" element={<Roles />} />
@@ -1431,7 +1433,7 @@ function Audit() {
     q.then(({ data }) => setRows(data || []))
   }, [tbl])
   if (!isExec) return <div className="card"><p>Visible to the executive committee only.</p></div>
-  const LABEL = { players: 'Players', volunteer_roles: 'Applications', wwcc: 'WWCC', profiles: 'Access', player_guardians: 'Parent links', guardian_invites: 'Guardian invites', team_coaches: 'Coach teams', player_private: 'Custody notes', coach_contacts: 'Past coaches' }
+  const LABEL = { players: 'Players', volunteer_roles: 'Applications', wwcc: 'WWCC', profiles: 'Access', player_guardians: 'Parent links', guardian_invites: 'Guardian invites', team_coaches: 'Coach teams', player_private: 'Custody notes', coach_contacts: 'Past coaches', family_contacts: 'Past families' }
   const fmt = (c) => Object.entries(c || {}).map(([k, v]) => typeof v === 'object' && v && 'to' in v ? `${k}: ${v.from ?? '–'} → ${v.to ?? '–'}` : `${k} ${typeof v === 'string' ? v : ''}`).join('; ')
   return (
     <>
@@ -1485,6 +1487,48 @@ function PastCoaches() {
       <p className="muted small">Type an email in and it's saved straight away. It then shows in the "{PREV_SEASON} coaches" group on Send email.</p>
       <EditTable table="coach_contacts" filter={pastCoachFilter} order={PAST_COACH_ORDER} search={['name', 'team', 'email']} defaults={{ season: PREV_SEASON, name: 'New coach' }}
         cols={[{ key: 'team', label: 'Team', width: 110 }, { key: 'name', label: 'Coach', width: 150 }, { key: 'email', label: 'Email', width: 220 }, { key: 'phone', label: 'Phone', width: 120 }, { key: 'notes', label: 'Notes', width: 160 }]} />
+    </div>
+  )
+}
+
+// Parent contacts for last season's players (exec only). One row per contact; a child can have more than one.
+const PAST_FAMILY_ORDER = [['sort'], ['contact_name']]
+const pastFamilyFilter = (q) => q.eq('season', PREV_SEASON)
+function PastFamilies() {
+  const { isExec } = useAuth()
+  const [players, setPlayers] = useState(null)
+  useEffect(() => {
+    if (!isExec) return
+    supabase.from('players').select('id, first_name, last_name, teams(name, sort_order)').eq('season', PREV_SEASON).then(({ data }) => setPlayers(data || []))
+  }, [isExec])
+  const opts = useMemo(() => (players || []).slice().sort((a, b) => ((a.teams?.sort_order ?? 99) - (b.teams?.sort_order ?? 99)) || a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name))
+    .map((p) => [p.id, `${p.first_name} ${p.last_name}${p.teams?.name ? ` (${p.teams.name.replace('Under ', 'U')})` : ''}`]), [players])
+  const rank = useMemo(() => Object.fromEntries(opts.map(([id], i) => [id, i])), [opts])
+  const sortRows = useCallback((rs) => rs.slice().sort((a, b) => (rank[a.player_id] ?? 9999) - (rank[b.player_id] ?? 9999)), [rank])
+  if (!isExec) return <p className="muted">This page is for the executive committee.</p>
+  if (!players) return <p className="muted">Loading…</p>
+  return (
+    <div>
+      <p className="muted small">Filled in from the {PREV_SEASON - 1} Football Victoria registration export (parent email and phone), matched to {PREV_SEASON} players by name and birthday. Type to fix or add – it saves straight away. These show as "{PREV_SEASON} families" and per-team groups on Send email. Only the executive can see this page.</p>
+      <EditTable table="family_contacts" filter={pastFamilyFilter} order={PAST_FAMILY_ORDER} sortRows={sortRows} search={['contact_name', 'email', 'phone', 'notes']} defaults={{ season: PREV_SEASON, relationship: 'Parent / guardian', source: 'Typed in' }}
+        cols={[{ key: 'player_id', label: 'Child', type: 'select', options: opts, width: 190 }, { key: 'contact_name', label: 'Parent / guardian', width: 150 }, { key: 'email', label: 'Email', width: 210 }, { key: 'phone', label: 'Phone', width: 120 }, { key: 'notes', label: 'Notes', width: 170 }, { key: 'source', label: 'Where from', width: 150 }]} />
+      <MissingFamilies players={players} />
+    </div>
+  )
+}
+function MissingFamilies({ players }) {
+  const [have, setHave] = useState(null)
+  const load = useCallback(() => supabase.from('family_contacts').select('player_id, email').eq('season', PREV_SEASON).then(({ data }) => setHave(new Set((data || []).filter((r) => r.email).map((r) => r.player_id)))), [])
+  useEffect(() => { load() }, [load])
+  useLive(['family_contacts'], load)
+  if (!have) return null
+  const miss = players.filter((p) => !have.has(p.id)).sort((a, b) => ((a.teams?.sort_order ?? 99) - (b.teams?.sort_order ?? 99)) || a.last_name.localeCompare(b.last_name))
+  if (!miss.length) return <p className="small muted">Every {PREV_SEASON} player has a parent email.</p>
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>{miss.length} {PREV_SEASON} players with no parent email yet</h3>
+      <p className="small muted">Add a row above for any of these when you find the parent's details.</p>
+      <p className="small">{miss.map((p) => `${p.first_name} ${p.last_name}${p.teams?.name ? ` (${p.teams.name.replace('Under ', 'U')})` : ''}`).join(' · ')}</p>
     </div>
   )
 }

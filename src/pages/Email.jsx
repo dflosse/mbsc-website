@@ -22,7 +22,7 @@ export default function Email() {
   const [log, setLog] = useState([])
 
   const load = useCallback(async () => {
-    const [p, v, pl, g, t, c, pc] = await Promise.all([
+    const [p, v, pl, g, t, c, pc, fc] = await Promise.all([
       supabase.from('profiles').select('id, full_name, email, is_executive'),
       supabase.from('volunteer_roles').select('profile_id, kind, team_id').eq('status', 'approved'),
       supabase.from('players').select('id, team_id').eq('season', REG_SEASON).neq('status', 'withdrawn'),
@@ -30,8 +30,9 @@ export default function Email() {
       supabase.from('teams').select('id, name, sort_order').eq('season', REG_SEASON).order('sort_order'),
       supabase.from('contacts').select('id, topic, name, organisation, email').order('sort'),
       supabase.from('coach_contacts').select('name, team, email').eq('season', PREV_SEASON).order('sort'),
+      supabase.from('family_contacts').select('contact_name, email, players(first_name, last_name, teams(name, sort_order))').eq('season', PREV_SEASON),
     ])
-    setD({ profiles: p.data || [], vols: v.data || [], players: pl.data || [], guardians: g.data || [], teams: t.data || [], contacts: c.data || [], pastCoaches: pc.data || [] })
+    setD({ profiles: p.data || [], vols: v.data || [], players: pl.data || [], guardians: g.data || [], teams: t.data || [], contacts: c.data || [], pastCoaches: pc.data || [], pastFamilies: fc.data || [] })
     const { data: l } = await supabase.from('email_log').select('id, sent_at, sent_by_name, subject, audience, sent_count, failed').order('sent_at', { ascending: false }).limit(20)
     setLog(l || [])
   }, [])
@@ -43,17 +44,24 @@ export default function Email() {
     const pick = (ids) => [...new Set(ids)].map((id) => byId[id]).filter(Boolean)
     const kind = (k) => pick(d.vols.filter((x) => x.kind === k).map((x) => x.profile_id))
     const parentsOf = (players) => pick(d.guardians.filter((g) => players.some((p) => p.id === g.player_id)).map((g) => g.profile_id))
+    // Last season's families (exec-only table). One entry per email, even when a parent has several children.
+    const famRows = d.pastFamilies.filter((x) => x.email && isEmail(x.email.trim()))
+    const fam = (rows) => [...new Map(rows.map((x) => [x.email.trim().toLowerCase(), { email: x.email.trim(), name: x.contact_name || '', label: `${PREV_SEASON} parent of ${x.players ? x.players.first_name + ' ' + x.players.last_name : '?'}` }])).values()]
+    const prevTeams = [...new Map(famRows.filter((x) => x.players?.teams).map((x) => [x.players.teams.name, x.players.teams.sort_order ?? 99])).entries()].sort((a, b) => a[1] - b[1]).map(([n]) => n)
     return {
       groups: [
         ['Executive', pick(d.profiles.filter((x) => x.is_executive).map((x) => x.id))],
         ['Committee', kind('committee')],
         ['Coaches', kind('coach')],
         [`${PREV_SEASON} coaches`, d.pastCoaches.filter((x) => x.email && isEmail(x.email.trim())).map((x) => ({ email: x.email.trim(), name: x.name || '' }))],
+        [`${PREV_SEASON} families`, fam(famRows)],
         ['Volunteers', kind('volunteer')],
         [`All ${REG_SEASON} parents`, parentsOf(d.players)],
         ['Everyone with an account', Object.values(byId)],
       ],
       teams: d.teams.map((t) => [`${t.name} parents`, parentsOf(d.players.filter((p) => p.team_id === t.id)), [t.name + ' coaches', pick(d.vols.filter((x) => x.kind === 'coach' && x.team_id === t.id).map((x) => x.profile_id))]]),
+      prevTeams: prevTeams.map((n) => [`${n} ${PREV_SEASON}`, fam(famRows.filter((x) => x.players?.teams?.name === n))]),
+      pastFamilies: fam(famRows),
       contacts: d.contacts.filter((c) => c.email && isEmail(c.email.trim())).map((c) => ({ email: c.email.trim(), name: c.name || c.organisation || '', label: [c.name, c.organisation].filter(Boolean).join(' – '), topic: c.topic })),
       all: Object.values(byId),
     }
@@ -90,7 +98,7 @@ export default function Email() {
 
   if (!isExec) return <p className="muted">Sending club emails is for the executive committee.</p>
   if (!people) return <p className="muted">Loading…</p>
-  const matches = q.trim().length < 2 ? [] : [...people.all, ...people.contacts, ...people.groups.find(([l]) => l === `${PREV_SEASON} coaches`)[1]].filter((r) => `${r.name} ${r.email} ${r.label || ''}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8)
+  const matches = q.trim().length < 2 ? [] : [...people.all, ...people.contacts, ...people.groups.find(([l]) => l === `${PREV_SEASON} coaches`)[1], ...people.pastFamilies].filter((r) => `${r.name} ${r.email} ${r.label || ''}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8)
   const list = [...to.values()]
   const first = list[0]?.name?.split(' ')[0] || 'there'
 
@@ -115,6 +123,13 @@ export default function Email() {
                 <button className={'chip' + (allIn(l) ? ' on' : '')} disabled={!l.length} onClick={() => toggle(l, label)}>{label}<span>{l.length}</span></button>
                 <button className={'chip' + (allIn(c) ? ' on' : '')} disabled={!c.length} onClick={() => toggle(c, cl)}>coaches<span>{c.length}</span></button>
               </span>)}
+            </div>
+          </>}
+          {people.prevTeams.length > 0 && <>
+            <h4>{PREV_SEASON} families by team</h4>
+            <p className="small muted">Parents of last season's players, from the Football Victoria registrations. Edit them under People → {PREV_SEASON} families.</p>
+            <div className="chips">
+              {people.prevTeams.map(([label, l]) => <button key={label} className={'chip' + (allIn(l) ? ' on' : '')} disabled={!l.length} onClick={() => toggle(l, label)}>{label.replace(` ${PREV_SEASON}`, '')}<span>{l.length}</span></button>)}
             </div>
           </>}
           <h4>Key contacts</h4>
