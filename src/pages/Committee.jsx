@@ -10,6 +10,7 @@ import Treasurer from './Treasurer'
 import Assets from './Assets'
 import Preseason, { STAGES, GROUPS } from './Preseason'
 import Email from './Email'
+import Stats from './Stats'
 import { ForumLatest } from './Forum'
 import { bondInfo } from './bond'
 import { sortPlayers, TEAM_SEL } from './sortPlayers'
@@ -34,6 +35,7 @@ const PAGES = {
   docs: ['Documents', 'Club documents and useful links.'],
   roles: ['Committee roles', 'Who holds each committee and Football Victoria role. Shown on About the club.'],
   treasurer: ['Treasurer', 'Money in and out, grants and bonds.'],
+  stats: ['Website stats', 'How the website is being used: visitors, pages, devices and who is signed in. Executive only.'],
   settings: ['Fees & settings', 'Fees, training times and contact details shown across the public site.'],
   audit: ['Change log', 'A record of every change made on the site.'],
   start: ['Start here', 'How the committee pages work. Start here if you\'re new.'],
@@ -43,10 +45,10 @@ const SECTIONS = [
   { key: 'season', label: 'This season', pages: ['preseason', 'galas', 'teams', 'tasks'] },
   { key: 'people', label: 'People', pages: ['approvals', 'players', 'wwcc', 'coaches', 'families', 'people'], exec: true },
   { key: 'gear', label: 'Gear', pages: ['kit', 'registers'] },
-  { key: 'admin', label: 'Club admin', pages: ['email', 'contacts', 'docs', 'roles', 'treasurer', 'settings', 'audit'] },
+  { key: 'admin', label: 'Club admin', pages: ['email', 'contacts', 'docs', 'roles', 'treasurer', 'settings', 'stats', 'audit'] },
   { key: 'start', label: 'Start here', pages: ['start'] },
 ]
-const EXEC_ONLY = ['approvals', 'wwcc', 'players', 'coaches', 'families', 'people', 'email', 'audit']
+const EXEC_ONLY = ['approvals', 'wwcc', 'players', 'coaches', 'families', 'people', 'email', 'stats', 'audit']
 
 export default function Committee() {
   const { isExec } = useAuth()
@@ -112,6 +114,7 @@ export default function Committee() {
         <Route path="roles" element={<Roles />} />
         <Route path="treasurer" element={<Treasurer />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="stats" element={<Stats />} />
         <Route path="audit" element={<Audit />} />
         <Route path="start" element={<CommitteeStart />} />
       </Routes>
@@ -818,9 +821,11 @@ function Roles() {
 
 function Settings() {
   const order = useMemo(() => [['key']], [])
+  const { isExec } = useAuth()
   useEffect(() => () => { refreshSettings() }, [])
   return (
     <>
+      {isExec && <Link to="/committee/stats" className="card stats-link"><b>Website stats →</b><br /><span className="small muted">Visitors, page views, devices, who's signed in – with graphs.</span></Link>}
       <p className="muted small">Change something here and it updates everywhere it's shown – the home page, About the club, the footer, the privacy statement and the registration form. Football Victoria requires the club to publish all fees and charges. Key dates (AGM, Come n Try, first training) are set on the <Link to="/committee/preseason">Preseason</Link> page.</p>
       <EditTable table="settings" order={order} defaults={{ key: 'new_' + Date.now(), label: 'New setting' }}
         cols={[{ key: 'label', label: 'Setting', width: 160 }, { key: 'value', label: 'Text shown on the site', type: 'textarea', width: 520 }]} />

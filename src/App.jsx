@@ -15,6 +15,7 @@ import Login from './pages/Login'
 import Family from './pages/Family'
 import Coach from './pages/Coach'
 import Committee from './pages/Committee'
+import { useTrackVisits } from './track'
 import Forum, { ForumNavLink } from './pages/Forum'
 import Account from './pages/Account'
 import Volunteer from './pages/Volunteer'
@@ -68,6 +69,7 @@ export default function App() {
   const { user, profile, coachTeams, isStaff, isCoach, signOut, recovering } = useAuth()
   const where = useLocation()
   useFreshVersion()
+  useTrackVisits()
   const st = useSettings()
   const showCoach = profile?.role === 'coach' || coachTeams.length > 0
   const showCommittee = ['committee', 'admin'].includes(profile?.role) || profile?.is_executive

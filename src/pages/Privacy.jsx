@@ -16,6 +16,7 @@ export default function Privacy() {
         <li><b>Parents and guardians:</b> name, email, mobile and (if you volunteer) home address.</li>
         <li><b>Children:</b> name, date of birth, gender, medical conditions or allergies you tell us about, an emergency contact, photo permission, team, gala availability, whether they need a loan uniform or boots (and sizes), whether a refundable bond has been paid or returned, and whether Football Victoria registration and fees are complete.</li>
         <li><b>Coaches, committee members and volunteers:</b> name, contact details, home address, and your Working With Children Check number, expiry and a copy of the card.</li>
+        <li><b>Website use:</b> which pages are opened and when, the type of device and browser, the website you came from, and – if you're signed in – your account. A random ID is kept in your browser to count repeat visits. No cookies are used for advertising, and nothing is shared with Google or other trackers. Only the executive can see these figures, and they're deleted after 13 months.</li>
       </ul>
 
       <h2>Why</h2>
@@ -57,6 +58,7 @@ export default function Privacy() {
       <ul>
         <li>Player registrations are kept for the current and previous season so returning families don't have to start again, then reviewed by the committee.</li>
         <li>Working With Children Check records and card images are deleted from this site when someone stops volunteering, and at the latest 12 months after their last approved role. The record of your connection in WWC Connect is held by the Regulator, and the law requires clubs to be able to show it for at least 7 years after you stop.</li>
+        <li>Website visit records are deleted after 13 months.</li>
         <li>You can ask us to delete your account and your children's records at any time, unless we must keep something to meet a legal or insurance obligation.</li>
       </ul>
 
