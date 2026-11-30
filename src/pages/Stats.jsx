@@ -1,6 +1,6 @@
 // Committee → Website stats (executive only). Everything comes from public.site_stats(), which reads
 // public.site_visits – one row per page view, recorded by src/track.js.
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase, fmtDate } from '../supabase'
 import { useAuth } from '../auth'
 
@@ -32,13 +32,15 @@ export default function Stats() {
   if (!d) return <p className="muted">Loading…</p>
   const t = d.totals || {}
   return (
-    <div className="stats">
-      <div className="row stats-filters">
-        <div className="tabs" role="group" aria-label="Date range">{RANGES.map(([v, l]) => <button key={v} className={days === v ? 'on' : ''} onClick={() => setDays(v)}>{l}</button>)}</div>
-        <label className="check"><input type="checkbox" checked={noMe} onChange={(e) => setNoMe(e.target.checked)} /> Leave me out</label>
-        <button className="btn small ghost" onClick={load}>Refresh</button>
+    <div className="site-stats">
+      <div className="ss-filters">
+        <div className="ss-range" role="group" aria-label="Date range">{RANGES.map(([v, l]) => <button key={v} className={days === v ? 'on' : ''} onClick={() => setDays(v)}>{l}</button>)}</div>
+        <div className="ss-opts">
+          <label className="ss-check"><input type="checkbox" checked={noMe} onChange={(e) => setNoMe(e.target.checked)} /><span>Leave me out</span></label>
+          <button className="btn small ghost" onClick={load}>Refresh</button>
+        </div>
       </div>
-      <p className="muted small">Counting since {d.tracking_since ? fmtDate(d.tracking_since.slice(0, 10)) : 'today'} – the site only started recording visits on 30 Nov 2026. A <b>visitor</b> is one browser on one device; a <b>visit</b> is a run of pages with no gap longer than 30 minutes. "Leave me out" hides your account and every browser you've signed in on.</p>
+      <p className="muted small ss-note">Counting since {d.tracking_since ? fmtDate(d.tracking_since.slice(0, 10)) : 'today'} – the site only started recording visits on 30 Nov 2026. A <b>visitor</b> is one browser on one device; a <b>visit</b> is a run of pages with no gap longer than 30 minutes. "Leave me out" hides your account and every browser you've signed in on.</p>
 
       <div className="stat-tiles">
         <Tile l="Page views" v={n(t.views)} />
@@ -67,15 +69,21 @@ export default function Stats() {
 
       <section className="card"><h3>Signed-in people</h3>
         {(d.people || []).length === 0 ? <p className="small muted">No signed-in visits in this period.</p> : (
-          <div className="table-wrap"><table className="stack"><thead><tr><th>Person</th><th>Access</th><th className="num">Page views</th><th className="num">Days used</th><th>Most-used page</th><th>Last seen</th></tr></thead>
-            <tbody>{d.people.map((p) => <tr key={p.name + p.last}><td>{p.name}</td><td>{ROLE[p.role] || p.role}</td><td className="num">{n(p.views)}</td><td className="num">{p.days}</td><td>{pageName(p.top)}</td><td className="nowrap">{ago(p.last)}</td></tr>)}</tbody></table></div>
+          <>
+            <div className="table-wrap ss-wide"><table><thead><tr><th>Person</th><th>Access</th><th className="num">Page views</th><th className="num">Days used</th><th>Most-used page</th><th>Last seen</th></tr></thead>
+              <tbody>{d.people.map((p) => <tr key={p.name + p.last}><td>{p.name}</td><td>{ROLE[p.role] || p.role}</td><td className="num">{n(p.views)}</td><td className="num">{p.days}</td><td>{pageName(p.top)}</td><td className="nowrap">{ago(p.last)}</td></tr>)}</tbody></table></div>
+            <ul className="ss-list ss-narrow">{d.people.map((p) => <li key={p.name + p.last}><div className="ss-li-top"><b>{p.name}</b><span className="muted small">{ago(p.last)}</span></div><div className="small muted">{ROLE[p.role] || p.role} · {n(p.views)} views · {p.days} day{p.days === 1 ? '' : 's'} · mostly {pageName(p.top)}</div></li>)}</ul>
+          </>
         )}
       </section>
 
       <section className="card"><h3>Latest page views</h3>
         {(d.recent || []).length === 0 ? <p className="small muted">Nothing yet – views appear here within seconds.</p> : (
-          <div className="table-wrap"><table className="stack"><thead><tr><th>When</th><th>Who</th><th>Page</th><th>Device</th></tr></thead>
-            <tbody>{d.recent.map((r, i) => <tr key={i}><td className="nowrap">{ago(r.at)}</td><td>{r.who}{r.role && r.role !== 'public' ? <span className="muted small"> · {ROLE[r.role] || r.role}</span> : null}</td><td title={r.path}>{pageName(r.path)}</td><td>{r.device}</td></tr>)}</tbody></table></div>
+          <>
+            <div className="table-wrap ss-wide"><table><thead><tr><th>When</th><th>Who</th><th>Page</th><th>Device</th></tr></thead>
+              <tbody>{d.recent.map((r, i) => <tr key={i}><td className="nowrap">{ago(r.at)}</td><td>{r.who}{r.role && r.role !== 'public' ? <span className="muted small"> · {ROLE[r.role] || r.role}</span> : null}</td><td title={r.path}>{pageName(r.path)}</td><td>{r.device}</td></tr>)}</tbody></table></div>
+            <ul className="ss-list ss-narrow">{d.recent.map((r, i) => <li key={i}><div className="ss-li-top"><b>{pageName(r.path)}</b><span className="muted small">{ago(r.at)}</span></div><div className="small muted">{r.who}{r.role && r.role !== 'public' ? ` · ${ROLE[r.role] || r.role}` : ''} · {r.device}</div></li>)}</ul>
+          </>
         )}
       </section>
       <p className="small muted">Visit records are kept for 13 months, then deleted. Only the executive can see this page.</p>
@@ -125,8 +133,16 @@ function Columns({ rows }) {
 // Daily chart: columns = page views, line = unique visitors, one shared count axis.
 function Daily({ rows }) {
   const [hov, setHov] = useState(null)
+  const box = useRef(null)
+  const [W, setW] = useState(720)
+  useEffect(() => {
+    if (!box.current || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))))
+    ro.observe(box.current)
+    return () => ro.disconnect()
+  }, [])
   if (!rows.length) return <p className="small muted">No visits yet.</p>
-  const W = 720, H = 220, L = 34, B = 24, T = 10
+  const H = W < 500 ? 190 : 230, L = 30, B = 22, T = 10
   const max = Math.max(4, ...rows.map((r) => r.views))
   const step = Math.pow(10, Math.floor(Math.log10(max)))
   const top = Math.ceil(max / step) * step
@@ -136,12 +152,12 @@ function Daily({ rows }) {
   const y = (v) => T + (H - T - B) * (1 - v / top)
   const bw = Math.max(2, Math.min(18, cw - 2))
   const line = rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${y(r.visitors)}`).join(' ')
-  const every = Math.ceil(rows.length / 8)
+  const every = Math.ceil(rows.length / (W < 500 ? 4 : 8))
   const hr = hov != null ? rows[hov] : null
   return (
-    <div>
+    <div ref={box}>
       <div className="legend small"><span><i style={{ background: C_VIEWS }} /> Page views</span><span><i className="ln" style={{ background: C_VISITORS }} /> Unique visitors</span></div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="daily" role="img" aria-label="Page views and unique visitors per day" onMouseLeave={() => setHov(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="daily" role="img" aria-label="Page views and unique visitors per day" onMouseLeave={() => setHov(null)}>
         {ticks.map((tk) => <g key={tk}><line x1={L} x2={W} y1={y(tk)} y2={y(tk)} className="grid" /><text x={L - 6} y={y(tk) + 4} textAnchor="end" className="axis">{tk}</text></g>)}
         {rows.map((r, i) => <rect key={r.d} x={x(i) - bw / 2} y={y(r.views)} width={bw} height={Math.max(0, y(0) - y(r.views))} rx={Math.min(4, bw / 2)} fill={C_VIEWS} opacity={hov == null || hov === i ? 1 : 0.45} />)}
         <path d={line} fill="none" stroke={C_VISITORS} strokeWidth="2" />

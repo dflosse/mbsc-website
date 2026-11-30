@@ -144,6 +144,7 @@ export const mockSupabase = {
   from: (t) => new Query(t),
   rpc: async (fn, a) => {
     if (fn === 'is_moderator') return { data: exec(), error: null }
+    if (fn === 'site_stats') return exec() ? { data: demoStats(a.p_days), error: null } : { error: { message: 'Executive only' } }
     if (fn === 'forum_unread') return { data: me() ? 2 : 0, error: null }
     if (fn === 'forum_mentions_unseen') return { data: db.forum_mentions.filter((m) => m.mentioned_id === me() && !m.seen_at).length, error: null }
     if (fn === 'forum_mentionable') return { data: db.profiles.filter((p) => p.full_name).map((p) => ({ id: p.id, full_name: p.full_name, role_label: p.is_executive ? 'President' : p.role === 'coach' ? 'Coach – Under 9 Red' : p.role === 'committee' ? 'Committee' : 'Parent' })), error: null }
@@ -230,3 +231,28 @@ export const mockSupabase = {
 function tf() { try { return localStorage.getItem('mbfc-demo-tf') || 'on' } catch { return 'on' } }
 
 const seedCard = () => db.wwcc[0].file_path
+
+// Sample numbers for Committee → Website stats in the demo.
+function demoStats(days) {
+  const n = days && days > 0 ? Math.min(days, 60) : 60
+  const daily = Array.from({ length: n }, (_, i) => { const d = new Date(Date.now() - (n - 1 - i) * 864e5); const v = Math.round(8 + 14 * Math.abs(Math.sin(i / 3)) + (d.getDay() === 3 ? 20 : 0)); return { d: d.toISOString().slice(0, 10), views: v, visitors: Math.max(1, Math.round(v / 3)) } })
+  const views = daily.reduce((t, x) => t + x.views, 0)
+  return {
+    since: daily[0].d, tracking_since: daily[0].d,
+    totals: { views, visitors: 64, people: 9, sessions: 210, new_visitors: 41, returning: 23, signed_in_views: Math.round(views * 0.62), avg_pages: 3.4, avg_minutes: 2.6 },
+    daily,
+    pages: [['/', 210, 52], ['/galas', 120, 38], ['/committee/overview', 96, 3], ['/board', 80, 12], ['/family', 66, 14], ['/teams', 41, 22], ['/committee/players', 38, 2], ['/login', 33, 21], ['/coach', 21, 4], ['/board/7f1c2d3e-1111-2222-3333-444455556666', 12, 6]].map(([path, v, u]) => ({ path, views: v, visitors: u })),
+    roles: [['public', 310, 40], ['family', 190, 15], ['executive', 160, 2], ['coach', 44, 4], ['committee', 20, 3]].map(([k, v, u]) => ({ k, views: v, visitors: u })),
+    devices: [{ k: 'mobile', visitors: 44 }, { k: 'desktop', visitors: 16 }, { k: 'tablet', visitors: 4 }],
+    browsers: [{ k: 'Safari', visitors: 33 }, { k: 'Chrome', visitors: 22 }, { k: 'Facebook/Instagram app', visitors: 6 }, { k: 'Edge', visitors: 3 }],
+    os: [{ k: 'iOS', visitors: 35 }, { k: 'Android', visitors: 13 }, { k: 'Windows', visitors: 10 }, { k: 'Mac', visitors: 6 }],
+    referrers: [{ k: 'Direct / typed / app', views: 520 }, { k: 'Facebook', views: 88 }, { k: 'Google', views: 61 }, { k: 'Club link (?role=coach)', views: 9 }],
+    installed: 5,
+    hours: Array.from({ length: 24 }, (_, h) => ({ h, views: h < 6 ? 0 : Math.round(10 + 30 * Math.exp(-((h - 19) ** 2) / 8) + 12 * Math.exp(-((h - 8) ** 2) / 3)) })),
+    weekdays: [42, 38, 110, 51, 36, 70, 88].map((v, i) => ({ d: i + 1, views: v })),
+    people: [['Dan Florisson', 'executive', 160, 21, '/committee/overview'], ['Sam Parker', 'family', 44, 9, '/family'], ['Alex Coach', 'coach', 30, 7, '/coach'], ['Amy Robertson', 'executive', 22, 5, '/committee/approvals']].map(([name, role, views, d, top]) => ({ name, role, views, days: d, last: new Date(Date.now() - views * 6e4).toISOString(), top })),
+    recent: Array.from({ length: 12 }, (_, i) => ({ at: new Date(Date.now() - i * 7 * 6e4).toISOString(), path: ['/', '/galas', '/committee/stats', '/board', '/family'][i % 5], who: i % 3 ? 'Visitor ' + (1000 + i) : 'Dan Florisson', role: i % 3 ? 'public' : 'executive', device: i % 2 ? 'mobile' : 'desktop' })),
+    accounts: { total: 12, new: 5, signed_in: 7, never: 3 },
+    activity: { forum_posts: 6, emails_sent: 17, registrations: 22, changes: 228 },
+  }
+}
