@@ -24,7 +24,7 @@ const PAGES = {
   approvals: ['Approve applications', 'Approve new player registrations and volunteer, coach and committee applications.'],
   players: ['Players', 'All registered players: edit details, link parents, check PlayFootball and fees.'],
   wwcc: ['WWCC register', 'Working With Children Checks: check, connect in WWC Connect, and track expiry.'],
-  coaches: [`${PREV_SEASON} coaches`, `Last season's coaches and their emails. Executive only. The emails also show as a group on Send email.`],
+  coaches: [`${PREV_SEASON} coaches & committee`, `Last season's coaches and committee, with their emails. Executive only. They also show as groups on Send email.`],
   families: [`${PREV_SEASON} families`, `Parent contacts for last season's players. Executive only. They show as groups on Send email.`],
   people: ['People & access', 'Who has an account and what they can see. Invite new people here.'],
   kit: ['Uniforms', 'Uniforms for this season, and jerseys still out from last season.'],
@@ -1433,7 +1433,7 @@ function Audit() {
     q.then(({ data }) => setRows(data || []))
   }, [tbl])
   if (!isExec) return <div className="card"><p>Visible to the executive committee only.</p></div>
-  const LABEL = { players: 'Players', volunteer_roles: 'Applications', wwcc: 'WWCC', profiles: 'Access', player_guardians: 'Parent links', guardian_invites: 'Guardian invites', team_coaches: 'Coach teams', player_private: 'Custody notes', coach_contacts: 'Past coaches', family_contacts: 'Past families' }
+  const LABEL = { players: 'Players', volunteer_roles: 'Applications', wwcc: 'WWCC', profiles: 'Access', player_guardians: 'Parent links', guardian_invites: 'Guardian invites', team_coaches: 'Coach teams', player_private: 'Custody notes', coach_contacts: 'Past coaches', committee_contacts: 'Past committee', family_contacts: 'Past families' }
   const fmt = (c) => Object.entries(c || {}).map(([k, v]) => typeof v === 'object' && v && 'to' in v ? `${k}: ${v.from ?? '–'} → ${v.to ?? '–'}` : `${k} ${typeof v === 'string' ? v : ''}`).join('; ')
   return (
     <>
@@ -1487,6 +1487,10 @@ function PastCoaches() {
       <p className="muted small">Type an email in and it's saved straight away. It then shows in the "{PREV_SEASON} coaches" group on Send email.</p>
       <EditTable table="coach_contacts" filter={pastCoachFilter} order={PAST_COACH_ORDER} search={['name', 'team', 'email']} defaults={{ season: PREV_SEASON, name: 'New coach' }}
         cols={[{ key: 'team', label: 'Team', width: 110 }, { key: 'name', label: 'Coach', width: 150 }, { key: 'email', label: 'Email', width: 220 }, { key: 'phone', label: 'Phone', width: 120 }, { key: 'notes', label: 'Notes', width: 160 }]} />
+      <h3>{PREV_SEASON} committee</h3>
+      <p className="muted small">Shows as the "{PREV_SEASON} committee" group on Send email.</p>
+      <EditTable table="committee_contacts" filter={pastCoachFilter} order={PAST_COACH_ORDER} search={['name', 'role', 'email']} defaults={{ season: PREV_SEASON, name: 'New member' }}
+        cols={[{ key: 'role', label: 'Role', width: 170 }, { key: 'name', label: 'Name', width: 150 }, { key: 'email', label: 'Email', width: 220 }, { key: 'phone', label: 'Phone', width: 120 }, { key: 'notes', label: 'Notes', width: 160 }]} />
     </div>
   )
 }

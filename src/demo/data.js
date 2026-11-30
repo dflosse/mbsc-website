@@ -272,3 +272,4 @@ export const forum_mentions = [{ id: 'fm1', post_id: 'm1', reply_id: 'r3', menti
 
 export const coach_contacts = []
 export const family_contacts = []
+export const committee_contacts = []
