@@ -129,7 +129,7 @@ export default function Email() {
           </>}
           {people.prevTeams.length > 0 && <>
             <h4>{PREV_SEASON} families by team</h4>
-            <p className="small muted">Parents of last season's players. Edit them under People → {PREV_SEASON} families.</p>
+            <p className="small muted">Parents of last season's players. Edit them in Club admin → Contacts book → Edit {PREV_SEASON} lists.</p>
             <div className="chips">
               {people.prevTeams.map(([label, l]) => <button key={label} className={'chip' + (allIn(l) ? ' on' : '')} disabled={!l.length} onClick={() => toggle(l, label)}>{label.replace(` ${PREV_SEASON}`, '')}<span>{l.length}</span></button>)}
             </div>

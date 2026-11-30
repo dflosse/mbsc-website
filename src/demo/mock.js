@@ -144,6 +144,7 @@ export const mockSupabase = {
   from: (t) => new Query(t),
   rpc: async (fn, a) => {
     if (fn === 'is_moderator') return { data: exec(), error: null }
+    if (fn === 'contact_book') return { data: demoBook(exec()), error: null }
     if (fn === 'site_stats') return exec() ? { data: demoStats(a.p_days), error: null } : { error: { message: 'Executive only' } }
     if (fn === 'forum_unread') return { data: me() ? 2 : 0, error: null }
     if (fn === 'forum_mentions_unseen') return { data: db.forum_mentions.filter((m) => m.mentioned_id === me() && !m.seen_at).length, error: null }
@@ -255,4 +256,19 @@ function demoStats(days) {
     accounts: { total: 12, new: 5, signed_in: 7, never: 3 },
     activity: { forum_posts: 6, emails_sent: 17, registrations: 22, changes: 228 },
   }
+}
+
+// Sample people for Committee → Contacts book in the demo.
+function demoBook(ex) {
+  const r = (name, email, phone, tag, kind, has_account = false) => ({ name, email, phone, tag, kind, has_account, src: 'demo' })
+  const rows = [
+    r('Dan Florisson', 'dan@example.com', '0400 000 001', 'Executive (site access)', 'committee', true), r('Dan Florisson', null, null, 'President 2027', 'role'),
+    r('Amy Robertson', 'amy@example.com', '0400 000 002', 'Executive (site access)', 'committee', true), r('Amy Robertson', null, null, 'Secretary 2027', 'role'),
+    r('Rachelle Potts', 'rachelle@example.com', '0400 000 003', 'Coach – Under 9 2026', 'coach'), r('Rachelle Potts', 'rachelle@example.com', null, 'General committee – coaches coordinator 2026', 'committee'),
+    r('Erik Harvey', 'erik@example.com', '0400 000 004', 'Coach – Under 9 2026', 'coach'), r('Erik Harvey', 'erik@example.com', '0400 000 004', 'WWCC on file – Coach', 'wwcc'),
+    r('Tanya Thurkettle', 'tanya@example.com', null, 'General committee – uniforms 2026', 'committee'),
+    r('Alex Coach', 'alex@example.com', null, 'Coach – Under 9 2027 (applied)', 'coach', true),
+  ]
+  if (ex) rows.push(r('Sam Parker', 'sam@example.com', '0400 000 009', 'Parent of Mia Parker (U9) 2027', 'family', true), r('Erik Harvey', 'erik@example.com', null, 'Parent of Finn Harvey (U9) 2026', 'family'))
+  return rows
 }

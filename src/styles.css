@@ -1092,3 +1092,18 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .ss-range { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; width: 100%; overflow: visible; }
   .ss-range button { padding: 6px 2px; font-size: .8rem; min-height: 38px; }
 }
+
+/* Committee → Contacts book */
+.book-tabs { margin: 0 0 14px; }
+.book-tools { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 6px; }
+.book-tools .search { width: 100%; max-width: 520px; margin: 0; }
+.book-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 12px; min-height: 36px; }
+.book-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.book-card { background: var(--paper); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.book-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.book-head b { font-size: 1.05rem; }
+.book-badges { display: flex; gap: 4px; flex: none; }
+.book-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.book-tags .pill { font-size: .78rem; }
+.book-contact { display: flex; flex-direction: column; gap: 2px; font-size: .92rem; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .book-list { grid-template-columns: minmax(0, 1fr); } }
