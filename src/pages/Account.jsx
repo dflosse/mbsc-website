@@ -26,7 +26,51 @@ export default function Account() {
         <p className="muted small">Username (email): {profile?.email} · Access: {profile?.role}{profile?.is_executive ? ' · executive committee' : ''}</p>
         <button className="btn">Save</button> {msg && <span className="ok">{msg}</span>}
       </form>
+      <EmailSettings />
     </div>
+  )
+}
+
+// What this person wants emailed to them. Each tick saves straight away (table notification_prefs).
+const FORUM_OPTS = [
+  ['forum_replies', 'Replies to my threads and replies', 'When someone replies in a forum thread you started or replied in.'],
+  ['forum_mentions', 'When someone @mentions me', 'When someone tags you by name in the forum.'],
+  ['forum_new_threads', 'Every new forum thread', 'A new thread in any channel you can see (Club news, General, your team, Coaches…).'],
+  ['forum_all', 'Everything in the forum', 'Every new thread and every reply you can see. Busy – best for the committee.'],
+]
+const EXEC_OPTS = [
+  ['exec_interest', 'New expressions of interest', 'Someone registers interest in coaching or joining the committee.'],
+  ['exec_applications', 'New coach, committee and volunteer applications', 'Someone applies for a role (ready to start) and needs sign-off.'],
+  ['exec_registrations', 'New player registrations', 'A family registers a child.'],
+]
+export function EmailSettings() {
+  const { user, isExec, profile } = useAuth()
+  const [p, setP] = useState(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => {
+    if (!user) return
+    supabase.from('notification_prefs').select('*').eq('profile_id', user.id).maybeSingle().then(({ data }) => setP(data || {}))
+  }, [user])
+  useEffect(() => { if (p && location.hash === '#email') document.getElementById('email')?.scrollIntoView({ behavior: 'smooth' }) }, [p])
+  async function set(k, v) {
+    const next = { ...p, [k]: v }
+    setP(next); setMsg('')
+    const row = { profile_id: user.id }
+    for (const [key] of [...FORUM_OPTS, ...EXEC_OPTS]) row[key] = !!next[key]
+    const { error } = await supabase.from('notification_prefs').upsert(row)
+    setMsg(error ? error.message : 'Saved.')
+  }
+  if (!p) return null
+  const box = ([k, l, d]) => <label key={k} className="check"><input type="checkbox" checked={!!p[k]} onChange={(e) => set(k, e.target.checked)} /><span><b>{l}</b><br /><span className="small muted">{d}</span></span></label>
+  return (
+    <section className="card form email-settings" id="email">
+      <h2 style={{ marginTop: 0 }}>Email notifications</h2>
+      <p className="small muted">Choose what the club emails you about. Emails come from noreply@mountbeautyfc.org.au to {profile?.email}. Everything is off until you tick it. Important club messages (approvals, invites, password resets) always come through.</p>
+      <h3>Club forum</h3>
+      {FORUM_OPTS.map(box)}
+      {isExec && <><h3>Executive alerts</h3>{EXEC_OPTS.map(box)}</>}
+      {msg && <p className={msg === 'Saved.' ? 'ok small' : 'err'}>{msg}</p>}
+    </section>
   )
 }
 

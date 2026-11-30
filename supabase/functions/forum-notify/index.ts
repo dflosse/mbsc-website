@@ -1,7 +1,10 @@
-// Emails people about forum activity, from noreply@mountbeautyfc.org.au.
-//  - New reply: the thread starter and everyone who has replied (unless they've turned reply emails off).
-//  - New thread: people who chose "email me new threads" for that channel.
-//  - Moderators (President / Secretary) can also email everyone who can see the channel.
+// Emails people about forum activity, from noreply@mountbeautyfc.org.au, as chosen in
+// Account → Email notifications (table notification_prefs; everything is off until ticked):
+//  - forum_replies: a reply in a thread you started or replied in (or a reply to your comment)
+//  - forum_mentions: someone @mentions you
+//  - forum_new_threads: any new thread you can see
+//  - forum_all: every new thread and every reply you can see
+// Moderators (President / Secretary) can also email everyone who can see the channel (b.everyone).
 // Only ever emails people who are allowed to see the thread.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -36,13 +39,14 @@ Deno.serve(async (req) => {
       const { data: r } = await asUser.from('replies').select('id, body, author_id, author_name, parent_id').eq('id', b.reply_id).maybeSingle()
       if (!r || r.author_id !== user.id) return json({ error: 'Reply not found.' }, 404)
       const { data: rs } = await db.from('replies').select('author_id').eq('post_id', post.id)
-      ids = [post.author_id, ...(rs || []).map((x) => x.author_id)].filter((x) => x && x !== user.id)
-      const { data: off } = await db.from('forum_prefs').select('profile_id').in('profile_id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']).eq('reply_emails', false)
-      const offSet = new Set((off || []).map((o) => o.profile_id))
-      ids = ids.filter((x) => !offSet.has(x))
-      by = r.author_name; text = r.body
       let parentName = ''
-      if (r.parent_id) { const { data: pr } = await db.from('replies').select('author_name, author_id').eq('id', r.parent_id).maybeSingle(); parentName = pr?.author_name || ''; if (pr?.author_id && pr.author_id !== user.id && !offSet.has(pr.author_id)) ids.push(pr.author_id) }
+      const involved = [post.author_id, ...(rs || []).map((x) => x.author_id)]
+      if (r.parent_id) { const { data: pr } = await db.from('replies').select('author_name, author_id').eq('id', r.parent_id).maybeSingle(); parentName = pr?.author_name || ''; if (pr?.author_id) involved.push(pr.author_id) }
+      const inv = [...new Set(involved.filter((x) => x && x !== user.id))]
+      const { data: wantReplies } = await db.from('notification_prefs').select('profile_id').in('profile_id', inv.length ? inv : ['00000000-0000-0000-0000-000000000000']).eq('forum_replies', true)
+      const { data: wantAll } = await db.from('notification_prefs').select('profile_id').eq('forum_all', true)
+      ids = [...(wantReplies || []), ...(wantAll || [])].map((x) => x.profile_id).filter((x) => x !== user.id)
+      by = r.author_name; text = r.body
       subject = parentName ? `${r.author_name} replied to ${parentName}: ${post.title}` : `${r.author_name} replied: ${post.title}`
       intro = parentName ? `<b>${esc(r.author_name)}</b> replied to <b>${esc(parentName)}</b>'s comment in <b>${esc(post.title)}</b> (${esc(channel)}):` : `<b>${esc(r.author_name)}</b> replied in <b>${esc(post.title)}</b> (${esc(channel)}):`
     } else {
@@ -52,8 +56,7 @@ Deno.serve(async (req) => {
         const { data: all } = await db.from('profiles').select('id')
         ids = (all || []).map((p) => p.id)
       } else {
-        const chanKey = post.audience === 'team' ? `team:${post.team_id}` : post.audience
-        const { data: subs } = await db.from('forum_prefs').select('profile_id').contains('channels', [chanKey])
+        const { data: subs } = await db.from('notification_prefs').select('profile_id').or('forum_new_threads.eq.true,forum_all.eq.true')
         ids = (subs || []).map((s) => s.profile_id)
       }
       ids = ids.filter((x) => x !== user.id)
@@ -69,9 +72,9 @@ Deno.serve(async (req) => {
       const { data: ms } = await mq
       mentionIds = [...new Set((ms || []).map((m) => m.mentioned_id))].filter((x) => x !== user.id)
       if (mentionIds.length) {
-        const { data: off } = await db.from('forum_prefs').select('profile_id').in('profile_id', mentionIds).eq('mention_emails', false)
-        const offSet = new Set((off || []).map((o) => o.profile_id))
-        mentionIds = mentionIds.filter((x) => !offSet.has(x))
+        const { data: on } = await db.from('notification_prefs').select('profile_id').in('profile_id', mentionIds).eq('forum_mentions', true)
+        const onSet = new Set((on || []).map((o) => o.profile_id))
+        mentionIds = mentionIds.filter((x) => onSet.has(x))
       }
     }
     ids = [...new Set(ids)].filter((x) => !mentionIds.includes(x))
@@ -90,7 +93,7 @@ Deno.serve(async (req) => {
       <p>Hi ${esc(first || 'there')},</p><p>${lead}</p>
       <blockquote style="margin:0 0 16px;padding:10px 14px;border-left:3px solid #f08a3c;background:#f4f6f3">${excerpt}</blockquote>
       <p><a href="${link}" style="display:inline-block;background:#f08a3c;color:#1e3b2f;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Open the thread</a></p>
-      <p style="color:#666;font-size:13px;border-top:1px solid #ddd;padding-top:10px">Please reply on the club forum, not to this email. Change which emails you get in the forum under "Email settings".<br>Mount Beauty Football Club · mountbeautyfc.org.au</p></div>`
+      <p style="color:#666;font-size:13px;border-top:1px solid #ddd;padding-top:10px">Please reply on the club forum, not to this email. Choose which emails you get under <a href="${SITE}/account#email" style="color:#1e3b2f">My account → Email notifications</a>.<br>Mount Beauty Football Club · mountbeautyfc.org.au</p></div>`
     const sendAll = async (to: { email: string; full_name: string }[], subj: string, lead: string) => {
       let n = 0
       for (let i = 0; i < to.length; i += 100) {

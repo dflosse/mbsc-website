@@ -117,6 +117,8 @@ function PostAs({ value, onChange, small }) {
     </div>
   )
 }
+// Emails whoever asked for it (Account → Email notifications). Runs in the background; posting never waits on it.
+function notify(body) { supabase.functions.invoke('forum-notify', { body }).catch(() => {}) }
 async function saveMentions(postId, replyId, ids) {
   if (!ids.length) return
   await supabase.from('forum_mentions').insert(ids.map((m) => ({ post_id: postId, reply_id: replyId || null, mentioned_id: m })))
@@ -206,7 +208,7 @@ function ForumHome() {
   return (
     <div className="wrap wide forum">
       <header className="forum-head">
-        <div><h1>Club forum</h1><p className="muted">Ask questions, share news and organise your team. Only people in a channel can see it.</p></div>
+        <div><h1>Club forum</h1><p className="muted">Ask questions, share news and organise your team. Only people in a channel can see it. <Link to="/account#email">Email me about new posts</Link></p></div>
         <button className="btn big" onClick={() => setWriting(true)}>+ Start a thread</button>
       </header>
       {mentions.length > 0 && (
@@ -271,6 +273,7 @@ function NewThread({ channels, mod, start, onClose, onDone }) {
     await supabase.from('thread_reads').upsert({ post_id: newId, read_at: new Date().toISOString() })
     const ids = mentionedIds(f.body, people)
     await saveMentions(newId, null, ids)
+    notify({ post_id: newId, mentions: ids })
     onDone(newId)
   }
   return (
@@ -344,6 +347,7 @@ function Thread({ id }) {
     const newId = Array.isArray(data) ? data[0]?.id : data?.id
     const ids = mentionedIds(body, people)
     await saveMentions(id, newId, ids)
+    notify({ post_id: id, reply_id: newId, mentions: ids })
     setReplyTo(null); if (parent) setCollapsed((x) => ({ ...x, [parent]: false }))
     await load(); setFlash(newId); setTimeout(() => document.getElementById(`r-${newId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); setTimeout(() => setFlash(null), 2200)
     return true
