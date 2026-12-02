@@ -20,6 +20,7 @@ export default function Family() {
   const [msg, setMsg] = useState(null)
   const [kit, setKit] = useState({})
   const [invites, setInvites] = useState([])
+  const [others, setOthers] = useState([])
   const [inviteFor, setInviteFor] = useState(null)
 
   const load = useCallback(async () => {
@@ -35,6 +36,10 @@ export default function Family() {
       setKit(Object.fromEntries((k || []).map((x) => [x.player_id, x])))
       const { data: gi } = await supabase.from('guardian_invites').select('*').in('player_id', ids)
       setInvites(gi || [])
+      // Other parents/guardians actually linked to each child, however they were linked
+      // (invite, executive via Players, or registered by the other parent). Names only.
+      const { data: og } = await supabase.rpc('my_child_guardians')
+      setOthers(og || [])
       const { data: e } = await supabase.from('gala_entries').select('*').in('player_id', ids)
       setEntries(Object.fromEntries((e || []).map((x) => [x.gala_id + ':' + x.player_id, x.response])))
     }
@@ -134,7 +139,8 @@ export default function Family() {
                 <span className={'pill ' + (k.fv_registered ? 'good' : 'wait')}>{k.fv_registered ? 'FV registered' : 'FV registration needed'}</span>
                 <span className={'pill ' + (k.fees_paid ? 'good' : 'wait')}>{k.fees_paid ? 'Paid' : 'Payment due'}</span>
               </p>
-              {invites.filter((i) => i.player_id === k.id).map((i) => <p key={i.id} className="small muted">Other parent/guardian: {i.name || i.email} – {i.claimed_at ? 'linked' : i.approved ? 'invited, not signed up yet' : 'awaiting executive approval'}</p>)}
+              {others.filter((o) => o.player_id === k.id).map((o) => <p key={o.profile_id} className="small muted">Other parent/guardian: {o.full_name} – linked</p>)}
+              {invites.filter((i) => i.player_id === k.id && !i.claimed_at).map((i) => <p key={i.id} className="small muted">Other parent/guardian: {i.name || i.email} – {i.approved ? 'invited, not signed up yet' : 'awaiting executive approval'}</p>)}
               <button className="link" onClick={() => setInviteFor(k)}>+ Add another parent / guardian</button>
             </div>
           ))}

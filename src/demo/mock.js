@@ -144,6 +144,10 @@ export const mockSupabase = {
   from: (t) => new Query(t),
   rpc: async (fn, a) => {
     if (fn === 'is_moderator') return { data: exec(), error: null }
+    if (fn === 'my_child_guardians') {
+      const mine = db.player_guardians.filter((g) => g.profile_id === me()).map((g) => g.player_id)
+      return { data: db.player_guardians.filter((g) => g.profile_id !== me() && mine.includes(g.player_id)).map((g) => ({ player_id: g.player_id, profile_id: g.profile_id, full_name: db.profiles.find((p) => p.id === g.profile_id)?.full_name || 'Linked parent/guardian' })), error: null }
+    }
     if (fn === 'contact_book') return { data: demoBook(exec()), error: null }
     if (fn === 'site_stats') return exec() ? { data: demoStats(a.p_days), error: null } : { error: { message: 'Executive only' } }
     if (fn === 'forum_unread') return { data: me() ? 2 : 0, error: null }
