@@ -5,6 +5,17 @@
 [build.environment]
   NODE_VERSION = "20"
 
+# Security headers (UpGuard scan, 1 Dec 2026). If you add an outside service
+# (e.g. Stripe), add its domains to the Content-Security-Policy below.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://zfqlwktlknkivaecbepf.supabase.co; font-src 'self' data:; connect-src 'self' https://zfqlwktlknkivaecbepf.supabase.co wss://zfqlwktlknkivaecbepf.supabase.co; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+
 # Always check for a fresh page shell; hashed JS/CSS can be cached for ever.
 [[headers]]
   for = "/index.html"
