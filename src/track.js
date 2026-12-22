@@ -65,6 +65,9 @@ function referrer(first, search) {
   } catch { return null }
 }
 
+// Sent with "Report an issue", so a problem can be traced to the kind of device.
+export const deviceSummary = () => `${os()} · ${browser()} · ${window.innerWidth} × ${window.innerHeight}`
+
 let lastPath = null
 let firstView = true
 export function useTrackVisits() {

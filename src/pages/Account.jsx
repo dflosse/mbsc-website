@@ -42,6 +42,7 @@ const EXEC_OPTS = [
   ['exec_interest', 'New expressions of interest', 'Someone registers interest in coaching or joining the committee.'],
   ['exec_applications', 'New coach, committee and volunteer applications', 'Someone applies for a role (ready to start) and needs sign-off.'],
   ['exec_registrations', 'New player registrations', 'A family registers a child.'],
+  ['exec_reports', 'New website issues and suggestions', 'Someone uses "Report an issue" on the website.'],
 ]
 export function EmailSettings() {
   const { user, isExec, profile } = useAuth()

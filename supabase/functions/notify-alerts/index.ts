@@ -2,6 +2,7 @@
 //  - interest:     someone registers interest in coaching or joining the committee   (exec_interest)
 //  - application:  someone applies for a coach / committee / volunteer role          (exec_applications)
 //  - registration: a family registers a child                                        (exec_registrations)
+//  - report:       someone reports a website issue or sends a suggestion             (exec_reports)
 // Called only by database triggers (app.send_alert) with a shared secret kept in the Vault.
 // Deployed with verify_jwt = false; the secret header is the check.
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -10,7 +11,7 @@ const SITE = 'https://mountbeautyfc.org.au'
 const esc = (s: string) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } })
 const KIND: Record<string, string> = { coach: 'coach', committee: 'committee member', executive: 'executive committee member', volunteer: 'volunteer' }
-const PREF: Record<string, string> = { interest: 'exec_interest', application: 'exec_applications', registration: 'exec_registrations' }
+const PREF: Record<string, string> = { interest: 'exec_interest', application: 'exec_applications', registration: 'exec_registrations', report: 'exec_reports' }
 
 Deno.serve(async (req) => {
   try {
@@ -31,6 +32,14 @@ Deno.serve(async (req) => {
       subject = `New registration: ${p.first_name} ${p.last_name} (${p.season})`
       lead = `A family has registered a child for ${p.season}. It's waiting for approval.`
       details = [['Child', `${p.first_name} ${p.last_name}`], ['Born', p.dob || '—'], ['Team', (p as any).teams?.name || 'Not placed yet'], ['Parent', g.map((x: any) => [x.full_name, x.email, x.phone].filter(Boolean).map(esc).join(' · ')).join('<br>') || '—']]
+    } else if (kind === 'report') {
+      const { data: s } = await db.from('site_reports').select('kind, message, page, name, contact, device').eq('id', id).maybeSingle()
+      if (!s) return json({ error: 'Not found' }, 404)
+      const issue = s.kind === 'issue'
+      subject = `Website ${issue ? 'issue' : 'suggestion'}${s.name ? ` from ${s.name}` : ''}`
+      lead = `Someone has sent ${issue ? 'an issue' : 'a suggestion'} through the website.`
+      details = [[issue ? 'Issue' : 'Suggestion', s.message], ['From', s.name || 'No name given'], ['Contact', s.contact || '—'], ['Page', s.page || '—'], ['Device', s.device || '—']]
+      link = `${SITE}/committee/reports`; cta = 'Open Issues & suggestions'
     } else {
       const { data: a } = await db.from('volunteer_roles').select('kind, season, detail, eoi, teams(name), profiles(full_name, email, phone)').eq('id', id).maybeSingle()
       if (!a) return json({ error: 'Not found' }, 404)
@@ -56,7 +65,7 @@ Deno.serve(async (req) => {
     const to = (execs || []).filter((e) => e.email)
     if (!to.length) return json({ ok: true, sent: 0 })
 
-    const rows = details.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#586e62;vertical-align:top">${esc(k)}</td><td style="padding:4px 0">${k === 'Parent' ? v : esc(v)}</td></tr>`).join('')
+    const rows = details.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#586e62;vertical-align:top">${esc(k)}</td><td style="padding:4px 0;white-space:pre-line">${k === 'Parent' ? v : esc(v)}</td></tr>`).join('')
     const html = (first: string) => `<div style="font-family:Arial,sans-serif;color:#1e3b2f;max-width:560px;font-size:15px;line-height:1.5">
       <p>Hi ${esc(first || 'there')},</p><p>${lead}</p>
       <table style="border-collapse:collapse;margin:0 0 16px">${rows}</table>

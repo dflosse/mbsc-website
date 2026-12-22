@@ -1107,3 +1107,43 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .book-tags .pill { font-size: .78rem; }
 .book-contact { display: flex; flex-direction: column; gap: 2px; font-size: .92rem; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .book-list { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Report an issue or suggestion ---------- */
+.report-fab { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 15; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 18px 10px 14px; border-radius: 99px; background: var(--marker); color: var(--forest); font-weight: 800; font-size: .98rem; line-height: 1; text-decoration: none; border: 2px solid #fff; box-shadow: 0 4px 16px rgba(18, 38, 29, .32); }
+.report-fab:hover { background: var(--marker-dk); }
+.report-fab svg { flex: none; }
+.report-fab .fab-more { display: none; }
+/* Phones: a bar along the bottom edge, so it never covers half a button. */
+@media (max-width: 700px) {
+  .report-fab { left: 0; right: 0; bottom: 0; justify-content: center; min-height: 48px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border: 0; border-top: 3px solid var(--marker); border-radius: 0; background: var(--forest); color: #fff; box-shadow: 0 -2px 12px rgba(18, 38, 29, .2); }
+  .report-fab:hover { background: var(--forest-2); color: #fff; }
+  .report-fab .fab-more { display: inline; }
+}
+/* Room under the footer so the button never sits on its last lines. */
+.foot { padding-bottom: 96px; }
+nav a.nav-report { display: none; }
+@media (max-width: 960px) { nav a.nav-report { display: block; } }
+@media print { .report-fab { display: none; } }
+.report-done:focus { outline: none; }
+.report-form > .btn { width: 100%; }
+.report-kind { border: 0; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.report-kind legend { font-weight: 500; font-size: .9rem; padding: 0; margin-bottom: 6px; }
+.form .report-kind label { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px; border: 2px solid var(--rule); border-radius: 10px; cursor: pointer; }
+.form .report-kind label.on { border-color: var(--forest); background: #f3f6f1; }
+.report-kind input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--forest); }
+.report-kind b { display: block; font-size: 1rem; line-height: 1.25; }
+.report-kind span.small { display: block; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+.report-who { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+@media (max-width: 480px) { .report-kind, .report-who { grid-template-columns: 1fr; } }
+.report-trap { position: absolute; left: -9999px; }
+.report-item { border-left: 4px solid var(--marker); }
+.report-item.in_progress { border-left-color: var(--forest); }
+.report-item.done { border-left-color: var(--rule); }
+.report-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.report-top .pill { margin: 0; }
+.report-top .seg { margin-left: auto; }
+.report-msg { margin: 12px 0; overflow-wrap: anywhere; }
+.report-item dl.mini { grid-template-columns: 64px minmax(0, 1fr); overflow-wrap: anywhere; }
+.report-item label { display: block; color: var(--muted); }
+.report-del { text-align: right; margin-top: 6px; }
+@media (max-width: 560px) { .report-top .seg { margin-left: 0; width: 100%; } .report-top .seg button { flex: 1; } }
