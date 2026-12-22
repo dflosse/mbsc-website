@@ -7,7 +7,11 @@ import { PW_RULE, strongPw } from './Account'
 
 const FOR = { executive: 'the executive committee', committee: 'the committee', coach: 'a coach', volunteer: 'a volunteer', parent: 'a club family' }
 
-// Landing page for the invitation email: the link signs the person in once so they can choose a password.
+// The club's own invitation token (lasts 7 days). Sits after the # so it never reaches server logs.
+const inviteToken = () => new URLSearchParams(window.location.hash.slice(1)).get('invite')
+
+// Landing page for the invitation email: pressing Accept signs the person in so they can choose a password.
+// It waits for the press so that email scanners opening the link don't use it up.
 export default function Welcome() {
   const { user, profile, loading, refresh } = useAuth()
   const [sp] = useSearchParams()
@@ -17,13 +21,35 @@ export default function Welcome() {
   const [pw2, setPw2] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
+  const [token, setToken] = useState(inviteToken)
+  const [expired, setExpired] = useState(false)
+
+  async function accept() {
+    setMsg(null); setBusy(true)
+    const { data, error } = await supabase.functions.invoke('accept-invite', { body: { token } })
+    if (data?.expired) { setBusy(false); setExpired(true); return }
+    const { error: ve } = data?.token_hash ? await supabase.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' }) : { error: error || true }
+    setBusy(false)
+    if (ve) return setMsg({ ok: false, text: 'That didn\'t work. Check your internet connection and try again in a minute.' })
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    setToken(null)
+  }
 
   if (loading) return <div className="wrap narrow"><h1>Welcome</h1><p className="muted">Checking your invitation…</p></div>
-  if (!user) return (
+  if (token && !expired) return (
     <div className="wrap narrow">
       <h1>Welcome</h1>
-      <div className="card"><p>This invitation link has expired or has already been used. Invitation links last 24 hours and work once.</p>
-        <p>If you already set a password, just sign in. Otherwise use "Forgot password?" on the sign-in page with the email your invitation went to.</p>
+      <p className="lead">You've been invited to join Mount Beauty Football Club's website as {FOR[kind]}.</p>
+      <div className="card"><p>Accept your invitation, then choose a password.</p>
+        {msg && <p className="err">{msg.text}</p>}
+        <button className="btn" disabled={busy} onClick={accept}>{busy ? 'One moment…' : 'Accept invitation'}</button></div>
+    </div>
+  )
+  if (!user || expired) return (
+    <div className="wrap narrow">
+      <h1>Welcome</h1>
+      <div className="card"><p>This invitation link has expired, has already been used, or was replaced by a newer one. Invitation links last 7 days and stop working once you've chosen a password.</p>
+        <p>If you already set a password, just sign in. Otherwise use "Forgot password?" on the sign-in page with the email your invitation went to, or ask the club to send a new invitation.</p>
         <Link className="btn" to="/login">Sign in</Link></div>
     </div>
   )
