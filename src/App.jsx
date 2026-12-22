@@ -24,7 +24,7 @@ import Welcome from './pages/Welcome'
 import Start, { useSetup } from './pages/Start'
 import useFreshVersion from './useFreshVersion'
 import Privacy from './pages/Privacy'
-import Report, { ReportButton } from './pages/Report'
+import Report, { ReportStrip } from './pages/Report'
 import ResetPassword from './pages/ResetPassword'
 import DemoBar from './demo/DemoBar'
 
@@ -109,6 +109,7 @@ export default function App() {
             )}
           </nav>
         </div>
+        <ReportStrip />
       </header>
       <WWCCNudge />
       <main>
@@ -143,7 +144,6 @@ export default function App() {
           <div><p>Training {st.training}<br /><a href={`mailto:${st.club_email}`}>{st.club_email}</a></p><p className="muted small">An incorporated, volunteer-run member club of Football Victoria.</p></div>
         </div>
       </footer>
-      <ReportButton />
     </>
   )
 }

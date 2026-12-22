@@ -6,14 +6,15 @@ import useSettings from '../useSettings'
 import { deviceSummary } from '../track'
 import { pageName } from './Stats'
 
-// "Report an issue": shown on every page except the form itself. Remembers the page it was pressed on.
-export function ReportButton() {
+// Strip under the header on every page except the form itself. Remembers the page it was pressed on.
+// Kept away from the bottom corners: Netlify puts its own badge there on the live site.
+export function ReportStrip() {
   const { pathname } = useLocation()
   if (pathname === '/report') return null
   return (
-    <Link to="/report" state={{ from: pathname }} className="report-fab">
-      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v10.5H9L5 17v-3.5H3z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M10 5.6v3.2M10 10.4v1.2" stroke="currentColor" strokeWidth="2" /></svg>
-      <span>Report an issue<span className="fab-more"> or suggestion</span></span>
+    <Link to="/report" state={{ from: pathname }} className="report-strip">
+      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v10.5H9L5 17v-3.5H3z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M10 5.6v3.2M10 10.4v1.2" stroke="currentColor" strokeWidth="2" /></svg>
+      <span><span className="rs-more">Something not working, or got an idea? </span><b>Report an issue or suggestion</b></span>
     </Link>
   )
 }
