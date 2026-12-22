@@ -40,6 +40,7 @@ const visible = {
   wwcc: (r) => r.profile_id === me() || exec(),
   volunteer_roles: (r) => r.profile_id === me() || exec(),
   guardian_invites: (r) => exec() || r.invited_by === me() || myKids().includes(r.player_id),
+  site_reports: () => exec(),
   player_private: () => exec(), audit_log: () => exec(),
   gala_jobs: () => !!me(), gala_job_signups: () => !!me(),
   kit: (r) => staff() || (r.player_id && myKids().includes(r.player_id)),
@@ -54,7 +55,7 @@ const writable = {
   wwcc: (r) => r.profile_id === me() || exec(),
   volunteer_roles: (r) => r.profile_id === me() || exec(),
   guardian_invites: (r) => exec() || myKids().includes(r.player_id),
-  player_private: () => exec(),
+  player_private: () => exec(), site_reports: () => exec(),
   gala_jobs: () => staff(),
   gala_job_signups: (r) => r.profile_id === me() && ['volunteer', 'coach', 'committee', 'admin'].includes(role()),
   kit: () => staff(),
@@ -147,6 +148,11 @@ export const mockSupabase = {
     if (fn === 'my_child_guardians') {
       const mine = db.player_guardians.filter((g) => g.profile_id === me()).map((g) => g.player_id)
       return { data: db.player_guardians.filter((g) => g.profile_id !== me() && mine.includes(g.player_id)).map((g) => ({ player_id: g.player_id, profile_id: g.profile_id, full_name: db.profiles.find((p) => p.id === g.profile_id)?.full_name || 'Linked parent/guardian' })), error: null }
+    }
+    if (fn === 'send_report') {
+      const p = db.profiles.find((x) => x.id === me())
+      db.site_reports.push({ id: uid(), created_at: new Date().toISOString(), kind: a.p_kind, message: a.p_message.trim(), page: a.p_page, name: p?.full_name || a.p_name || null, contact: p?.email || a.p_contact || null, device: a.p_device, profile_id: me(), status: 'new', exec_notes: null })
+      return { data: null, error: null }
     }
     if (fn === 'contact_book') return { data: demoBook(exec()), error: null }
     if (fn === 'site_stats') return exec() ? { data: demoStats(a.p_days), error: null } : { error: { message: 'Executive only' } }

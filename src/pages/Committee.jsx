@@ -11,6 +11,7 @@ import Assets from './Assets'
 import Preseason, { STAGES, GROUPS } from './Preseason'
 import Email from './Email'
 import Stats from './Stats'
+import Reports from './Reports'
 import ContactBook from './ContactBook'
 import { ForumLatest } from './Forum'
 import { bondInfo } from './bond'
@@ -36,6 +37,7 @@ const PAGES = {
   roles: ['Committee roles', 'Who holds each committee and Football Victoria role. Shown on About the club.'],
   treasurer: ['Treasurer', 'Money in and out, grants and bonds.'],
   stats: ['Website stats', 'How the website is being used: visitors, pages, devices and who is signed in. Executive only.'],
+  reports: ['Issues & suggestions', 'What people have reported about the website. Mark each one new, in progress or done.'],
   settings: ['Fees & settings', 'Fees, training times and contact details shown across the public site.'],
   audit: ['Change log', 'A record of every change made on the site.'],
   start: ['Start here', 'How the committee pages work. Start here if you\'re new.'],
@@ -45,10 +47,10 @@ const SECTIONS = [
   { key: 'season', label: 'This season', pages: ['preseason', 'galas', 'teams', 'tasks'] },
   { key: 'people', label: 'People', pages: ['approvals', 'players', 'wwcc', 'people'], exec: true },
   { key: 'gear', label: 'Gear', pages: ['kit', 'registers'] },
-  { key: 'admin', label: 'Club admin', pages: ['book', 'email', 'contacts', 'docs', 'roles', 'treasurer', 'settings', 'stats', 'audit'] },
+  { key: 'admin', label: 'Club admin', pages: ['book', 'email', 'contacts', 'docs', 'roles', 'treasurer', 'settings', 'reports', 'stats', 'audit'] },
   { key: 'start', label: 'Start here', pages: ['start'] },
 ]
-const EXEC_ONLY = ['approvals', 'wwcc', 'players', 'people', 'email', 'stats', 'audit']
+const EXEC_ONLY = ['approvals', 'wwcc', 'players', 'people', 'email', 'reports', 'stats', 'audit']
 
 export default function Committee() {
   const { isExec } = useAuth()
@@ -116,6 +118,7 @@ export default function Committee() {
         <Route path="treasurer" element={<Treasurer />} />
         <Route path="settings" element={<Settings />} />
         <Route path="stats" element={<Stats />} />
+        <Route path="reports" element={<Reports />} />
         <Route path="audit" element={<Audit />} />
         <Route path="start" element={<CommitteeStart />} />
       </Routes>
@@ -146,6 +149,7 @@ function Overview() {
     if (isExec) {
       add(await c('players', (q) => q.eq('status', 'pending')), 'player registrations waiting for approval', 'approvals', true)
       add(await c('volunteer_roles', (q) => q.eq('status', 'pending')), 'volunteer, coach or committee applications waiting', 'approvals', true)
+      add(await c('site_reports', (q) => q.eq('status', 'new')), 'new website issues or suggestions', 'reports')
       const { data: w } = await supabase.from('wwcc').select('*')
       const { data: active } = await supabase.from('volunteer_roles').select('profile_id').in('status', ['approved', 'pending'])
       const ids = new Set((active || []).map((x) => x.profile_id))
@@ -171,7 +175,7 @@ function Overview() {
     })
   }, [isExec])
   useEffect(() => { load() }, [load])
-  useLive(isExec ? ['players', 'volunteer_roles', 'wwcc', 'tasks', 'teams', 'committee_roles', 'key_dates'] : ['tasks', 'teams', 'committee_roles', 'key_dates'], load)
+  useLive(isExec ? ['site_reports', 'players', 'volunteer_roles', 'wwcc', 'tasks', 'teams', 'committee_roles', 'key_dates'] : ['tasks', 'teams', 'committee_roles', 'key_dates'], load)
   if (!s) return <p className="muted">Loading…</p>
   return (
     <>
@@ -239,6 +243,7 @@ const START_JOBS = [
     ['Update who holds a committee role', 'roles'],
     ['Add a gala, or record gala-day jobs', 'galas', false, true],
     ['Find someone\'s phone or email (committee, coaches, Shire, Football Victoria, suppliers)', 'book', false, true],
+    ['See website problems and ideas people have sent in', 'reports', true],
     ['See who changed something', 'audit', true],
 ]
 
@@ -1437,7 +1442,7 @@ function Audit() {
     q.then(({ data }) => setRows(data || []))
   }, [tbl])
   if (!isExec) return <div className="card"><p>Visible to the executive committee only.</p></div>
-  const LABEL = { players: 'Players', volunteer_roles: 'Applications', wwcc: 'WWCC', profiles: 'Access', player_guardians: 'Parent links', guardian_invites: 'Guardian invites', team_coaches: 'Coach teams', player_private: 'Custody notes', coach_contacts: 'Past coaches', committee_contacts: 'Past committee', family_contacts: 'Past families' }
+  const LABEL = { players: 'Players', volunteer_roles: 'Applications', wwcc: 'WWCC', profiles: 'Access', player_guardians: 'Parent links', guardian_invites: 'Guardian invites', team_coaches: 'Coach teams', player_private: 'Custody notes', coach_contacts: 'Past coaches', committee_contacts: 'Past committee', family_contacts: 'Past families', site_reports: 'Issues & suggestions' }
   const fmt = (c) => Object.entries(c || {}).map(([k, v]) => typeof v === 'object' && v && 'to' in v ? `${k}: ${v.from ?? '–'} → ${v.to ?? '–'}` : `${k} ${typeof v === 'string' ? v : ''}`).join('; ')
   return (
     <>

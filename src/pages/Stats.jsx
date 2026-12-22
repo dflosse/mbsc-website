@@ -10,8 +10,8 @@ const C_VISITORS = '#d9711f'
 const RANGES = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '12 months'], [0, 'All time']]
 const ROLE = { public: 'Not signed in', family: 'Family', parent: 'Family', coach: 'Coach', volunteer: 'Volunteer', committee: 'Committee', executive: 'Executive', admin: 'Executive' }
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const PAGE_NAMES = { '/': 'Home', '/committee': 'Committee home', '/coach': 'Coaches', '/family': 'My family', '/board': 'Forum', '/galas': 'Gala days', '/teams': 'Teams', '/about': 'About us', '/login': 'Sign in / register', '/start': 'Getting started', '/volunteer': 'Apply to volunteer', '/account': 'Account', '/privacy': 'Privacy', '/football-victoria': 'Football Victoria', '/welcome': 'Welcome (invite)' }
-const pageName = (p) => PAGE_NAMES[p] || (p.startsWith('/committee/') ? 'Committee → ' + p.split('/')[2] : p.startsWith('/board/') ? 'Forum thread' : p)
+const PAGE_NAMES = { '/': 'Home', '/committee': 'Committee home', '/coach': 'Coaches', '/family': 'My family', '/board': 'Forum', '/galas': 'Gala days', '/teams': 'Teams', '/about': 'About us', '/login': 'Sign in / register', '/start': 'Getting started', '/volunteer': 'Apply to volunteer', '/account': 'Account', '/privacy': 'Privacy', '/football-victoria': 'Football Victoria', '/welcome': 'Welcome (invite)', '/report': 'Report an issue', '/security': 'Two-factor sign-in', '/reset-password': 'Reset password' }
+export const pageName = (p) => PAGE_NAMES[p] || (p.startsWith('/committee/') ? 'Committee → ' + p.split('/')[2] : p.startsWith('/board/') ? 'Forum thread' : p)
 const n = (x) => (x ?? 0).toLocaleString('en-AU')
 const ago = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago` }
 

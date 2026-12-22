@@ -273,3 +273,8 @@ export const forum_mentions = [{ id: 'fm1', post_id: 'm1', reply_id: 'r3', menti
 export const coach_contacts = []
 export const family_contacts = []
 export const committee_contacts = []
+
+export const site_reports = [
+  { id: 'sr1', created_at: '2027-04-20T08:10:00Z', kind: 'issue', message: 'The gala days page cut off the start time on my phone.', page: 'Gala days', name: 'Sam Parker', contact: 'sam@example.com', device: 'iOS · Safari · 390 × 664', profile_id: 'u-parent', status: 'new', exec_notes: null },
+  { id: 'sr2', created_at: '2027-04-18T03:30:00Z', kind: 'suggestion', message: 'Could the training times show on the home page in bigger writing?', page: 'Home', name: null, contact: null, device: 'Android · Chrome · 412 × 780', profile_id: null, status: 'in_progress', exec_notes: 'Agreed – doing this with the next update.' },
+]

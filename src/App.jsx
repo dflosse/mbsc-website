@@ -24,6 +24,7 @@ import Welcome from './pages/Welcome'
 import Start, { useSetup } from './pages/Start'
 import useFreshVersion from './useFreshVersion'
 import Privacy from './pages/Privacy'
+import Report, { ReportButton } from './pages/Report'
 import ResetPassword from './pages/ResetPassword'
 import DemoBar from './demo/DemoBar'
 
@@ -91,6 +92,7 @@ export default function App() {
             <NavLink to="/teams">Teams</NavLink>
             <NavLink to="/football-victoria">Football Victoria</NavLink>
             <NavLink to="/privacy">Privacy</NavLink>
+            <NavLink to="/report" state={{ from: where.pathname }} className="nav-report">Report an issue or suggestion</NavLink>
             {user && <SetupLink />}
             {user && <NavLink to="/family">My family</NavLink>}
             {user && <ForumNavLink NavLink={NavLink} />}
@@ -110,7 +112,7 @@ export default function App() {
       </header>
       <WWCCNudge />
       <main>
-        {recovering && where.pathname !== '/reset-password' && <Navigate to="/reset-password" replace />}
+        {recovering && !['/reset-password', '/report'].includes(where.pathname) && <Navigate to="/reset-password" replace />}
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
@@ -127,6 +129,7 @@ export default function App() {
           <Route path="/committee/*" element={<Guard elevated ok={isStaff || !!profile?.is_executive}><Committee /></Guard>} />
           <Route path="/security" element={<Guard><Security /></Guard>} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/report" element={<Report />} />
           <Route path="/welcome" element={<Welcome />} />
           <Route path="/start" element={<Guard><Start /></Guard>} />
           <Route path="/reset-password" element={<ResetPassword />} />
@@ -136,10 +139,11 @@ export default function App() {
       <footer className="foot">
         <div className="wrap footgrid">
           <div className="row"><img src={crest} alt="" className="crest lg" /><div><p><strong>{CLUB}</strong><br />Junior soccer in the Kiewa Valley since 2003</p><p className="muted">{st.ground}</p></div></div>
-          <div><p><Link to="/about">About the club</Link><br /><Link to="/about#fees">Fees & registration</Link><br /><Link to="/football-victoria">Football Victoria</Link><br /><Link to="/galas">Gala days</Link><br /><Link to="/privacy">Privacy</Link></p></div>
+          <div><p><Link to="/about">About the club</Link><br /><Link to="/about#fees">Fees & registration</Link><br /><Link to="/football-victoria">Football Victoria</Link><br /><Link to="/galas">Gala days</Link><br /><Link to="/privacy">Privacy</Link><br /><Link to="/report" state={{ from: where.pathname }}>Report an issue or suggestion</Link></p></div>
           <div><p>Training {st.training}<br /><a href={`mailto:${st.club_email}`}>{st.club_email}</a></p><p className="muted small">An incorporated, volunteer-run member club of Football Victoria.</p></div>
         </div>
       </footer>
+      <ReportButton />
     </>
   )
 }
